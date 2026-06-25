@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>カウントノート</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #f4f4f5;
+      color: #222;
+    }
+
+    header {
+      background: #222;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: #ddd;
+    }
+
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .add-area {
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .add-area h2 {
+      margin-top: 0;
+    }
+
+    label {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: #2563eb;
+      color: white;
+      width: 100%;
+      font-weight: bold;
+    }
+
+    .counter-card {
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .counter-title {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .count {
+      font-size: 48px;
+      font-weight: bold;
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .memo {
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+      color: #444;
+      line-height: 1.5;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .button-row button {
+      flex: 1;
+    }
+
+    .plus {
+      background: #16a34a;
+      color: white;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .minus {
+      background: #dc2626;
+      color: white;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .edit {
+      background: #e5e7eb;
+      color: #222;
+    }
+
+    .delete {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .empty {
+      text-align: center;
+      color: #777;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>カウントノート</h1>
+    <p>趣味の回数やメモを記録</p>
+  </header>
+
+  <main>
+    <section class="add-area">
+      <h2>カウンター追加</h2>
+
+      <label>カウンター名</label>
+      <input id="titleInput" type="text" placeholder="例：読書、筋トレ、映画" />
+
+      <label>メモ</label>
+      <textarea id="memoInput" placeholder="例：今月読んだ本の数"></textarea>
+
+      <button class="primary" onclick="addCounter()">追加する</button>
+    </section>
+
+    <section id="counterList"></section>
+  </main>
+
+  <script>
+    let counters = JSON.parse(localStorage.getItem("counters")) || [];
+
+    function saveCounters() {
+      localStorage.setItem("counters", JSON.stringify(counters));
+    }
+
+    function renderCounters() {
+      const list = document.getElementById("counterList");
+      list.innerHTML = "";
+
+      if (counters.length === 0) {
+        list.innerHTML = '<p class="empty">まだカウンターがありません</p>';
+        return;
+      }
+
+      counters.forEach((counter, index) => {
+        const card = document.createElement("div");
+        card.className = "counter-card";
+
+        card.innerHTML = `
+          <div class="counter-title">${escapeHtml(counter.title)}</div>
+          <div class="count">${counter.count}</div>
+          <div class="memo">${escapeHtml(counter.memo || "メモなし")}</div>
+
+          <div class="button-row">
+            <button class="minus" onclick="decreaseCount(${index})">－</button>
+            <button class="plus" onclick="increaseCount(${index})">＋</button>
+          </div>
+
+          <div class="button-row">
+            <button class="edit" onclick="editCounter(${index})">編集</button>
+            <button class="edit" onclick="resetCounter(${index})">リセット</button>
+            <button class="delete" onclick="deleteCounter(${index})">削除</button>
+          </div>
+        `;
+
+        list.appendChild(card);
+      });
+    }
+
+    function addCounter() {
+      const titleInput = document.getElementById("titleInput");
+      const memoInput = document.getElementById("memoInput");
+
+      const title = titleInput.value.trim();
+      const memo = memoInput.value.trim();
+
+      if (!title) {
+        alert("カウンター名を入力してください");
+        return;
+      }
+
+      counters.push({
+        title: title,
+        memo: memo,
+        count: 0,
+        createdAt: new Date().toISOString()
+      });
+
+      titleInput.value = "";
+      memoInput.value = "";
+
+      saveCounters();
+      renderCounters();
+    }
+
+    function increaseCount(index) {
+      counters[index].count += 1;
+      saveCounters();
+      renderCounters();
+    }
+
+    function decreaseCount(index) {
+      counters[index].count -= 1;
+      saveCounters();
+      renderCounters();
+    }
+
+    function resetCounter(index) {
+      if (confirm("カウントを0に戻しますか？")) {
+        counters[index].count = 0;
+        saveCounters();
+        renderCounters();
+      }
+    }
+
+    function editCounter(index) {
+      const newTitle = prompt("カウンター名を編集", counters[index].title);
+      if (newTitle === null) return;
+
+      const newMemo = prompt("メモを編集", counters[index].memo);
+      if (newMemo === null) return;
+
+      counters[index].title = newTitle.trim() || counters[index].title;
+      counters[index].memo = newMemo.trim();
+
+      saveCounters();
+      renderCounters();
+    }
+
+    function deleteCounter(index) {
+      if (confirm("このカウンターを削除しますか？")) {
+        counters.splice(index, 1);
+        saveCounters();
+        renderCounters();
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    renderCounters();
+  </script>
+</body>
+</html>
